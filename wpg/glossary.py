@@ -285,6 +285,32 @@ def _efield_array(srw_attr):
     return get, set
 
 
+def _srw_array(srw_attr, n_row, per_slice):
+    """
+    get/set of an array of doubles that SRW keeps next to the field.
+
+    :param srw_attr: attribute of SRWLWfr
+    :param n_row: numbers per slice (per_slice=True) or in the whole array
+    :param per_slice: the array has n_row numbers for every slice, get returns the shape (nSlices, n_row)
+    """
+    def get(wf):
+        val = getattr(wf._srwl_wf, srw_attr)
+        if val is None:
+            return None
+        res = np.array(val, dtype='float64')
+        return res.reshape(-1, n_row) if per_slice and res.size % n_row == 0 else res
+
+    def set(wf, val):
+        val = np.asarray(val, dtype='float64').ravel()
+        n = n_row * (wf.params.Mesh.nSlices if per_slice else 1)
+        if val.size != n:
+            warnings.warn(f'{srw_attr}: {val.size} numbers instead of {n}, ignored')
+            return
+        setattr(wf._srwl_wf, srw_attr, array.array('d', val.tolist()))
+
+    return get, set
+
+
 # ---------------------------------------------------------------- wavefront nodes
 
 class WavefrontMesh(_Node):
@@ -405,6 +431,32 @@ class WavefrontData(_Node):
                                 units='see params/wEFieldUnit', limits='[FLOAT_MIN:FLOAT_MAX]', alias='arEy')
 
 
+_get_mom_x, _set_mom_x = _srw_array('arMomX', 11, True)
+_get_mom_y, _set_mom_y = _srw_array('arMomY', 11, True)
+_get_prop_matr, _set_prop_matr = _srw_array('arElecPropMatr', 20, False)
+
+
+class WavefrontSRWData(_Node):
+    """
+    Auxiliary arrays that SRW keeps next to the field. They are stored in HDF5 files, because the drift with
+    the semi-analytical treatment takes the beam divergence from the moments and chooses the mesh by it:
+    a wavefront read from a file without them gets another mesh than the same wavefront in memory.
+    """
+
+    __slots__ = ()
+
+    momX = Field[Optional[np.ndarray]]('srw/momX', 'SRW statistical moments of the horizontal polarization, '
+                                       '11 numbers per slice', get=_get_mom_x, set=_set_mom_x,
+                                       units='SRW units', alias='arMomX')
+    momY = Field[Optional[np.ndarray]]('srw/momY', 'SRW statistical moments of the vertical polarization, '
+                                       '11 numbers per slice', get=_get_mom_y, set=_set_mom_y,
+                                       units='SRW units', alias='arMomY')
+    elecPropMatrix = Field[Optional[np.ndarray]]('srw/elecPropMatrix', 'SRW first order propagation matrix '
+                                                 'for the electron beam parameters',
+                                                 get=_get_prop_matr, set=_set_prop_matr,
+                                                 units='SRW units', alias='arElecPropMatr')
+
+
 version_field = Field[float]('version', 'Hdf5 format version (glossary)',
                              get=lambda wf: wf._version, set=_set_version,
                              units='-', limits='[???]', alias='VERSION')
@@ -412,7 +464,8 @@ version_field = Field[float]('version', 'Hdf5 format version (glossary)',
 
 def get_wf_fields() -> Iterator[Field]:
     """
-    All wavefront fields in the order of loading from files: mesh size and space first, field arrays last.
+    All wavefront fields in the order of loading from files: mesh size and space first, then field arrays,
+    then the SRW moments (assigning a field array resets them).
 
     :return: iterator over :class:`Field`
     """
@@ -421,6 +474,7 @@ def get_wf_fields() -> Iterator[Field]:
     yield from WavefrontParams.fields()[2:]
     yield version_field
     yield from WavefrontData.fields()
+    yield from WavefrontSRWData.fields()
 
 
 def field_value(wf, field: Field):
@@ -446,6 +500,8 @@ def field_node(wf, field: Field):
         return wf
     if field.path.startswith('data/'):
         return wf.data
+    if field.path.startswith('srw/'):
+        return WavefrontSRWData(wf)
     if field.path.startswith('params/Mesh/'):
         return wf.params.Mesh
     return wf.params

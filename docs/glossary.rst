@@ -22,6 +22,10 @@ The list of all fields with units is printed by ``wpg.print_glossary()``.
     :members:
     :undoc-members:
 
+.. autoclass:: wpg.glossary.WavefrontSRWData
+    :members:
+    :undoc-members:
+
 Besides the fields of the nodes, the HDF5 file contains ``version`` (format version, ``wf.version``)
 and the user fields of ``wf.custom_fields`` (e.g. ``history``, ``misc``).
 

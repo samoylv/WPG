@@ -150,7 +150,7 @@ class Wavefront(object):
         Update wavefront from dictionary. Used for loading wavefront to HDF5 file.
 
         Glossary fields are set in the order of :func:`wpg.glossary.get_wf_fields`
-        (mesh size first, field arrays last), other keys go to custom_fields.
+        (mesh size first, then field arrays, then the SRW moments), other keys go to custom_fields.
 
         :param in_dict: input dictionary
         :type in_dict: dict
@@ -197,10 +197,14 @@ class Wavefront(object):
         """
         Load wavefront from HDF5 file.
 
+        Files written before the SRW moments were stored (no group ``srw``) are read with zero moments,
+        SRW then computes them from the field in the first drift that needs them.
+
         :param file_name: output HDF5 file name
         :type  file_name: string
         """
         self.custom_fields = {}  # fields of a previously loaded file must not stay
+        self._srwl_wf.arElecPropMatr = array.array('d', [0] * 20)
         self._update_from_dict(utils.load_dict_slash_hdf5(file_name))
 
     def get_intensity(self, slice_number=None, polarization=None):

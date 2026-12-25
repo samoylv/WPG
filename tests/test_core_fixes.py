@@ -316,6 +316,55 @@ def test_load_clears_custom_fields(tmp_path):
     assert 'misc' not in wf2.custom_fields
 
 
+def test_hdf5_keeps_srw_moments(tmp_path):
+    """store_hdf5 + load_hdf5 lost the SRW moments, and a drift with the semi-analytical treatment
+    after loading gave another mesh than for the wavefront in memory."""
+    import wpg
+    from srwpy.srwlib import srwl
+    from wpg.optical_elements import Aperture, Drift, Use_PP
+    wf = _wf(nx=64, nz=4)
+    srwl.SetRepresElecField(wf._srwl_wf, 'f')
+    bl = wpg.Beamline()
+    bl.append(Drift(5.), Use_PP(semi_analytical_treatment=1))  # SRW computes the moments here
+    # the aperture cuts the field: moments computed anew from it differ from the ones SRW keeps
+    size = 0.5 * THETA * D2WAIST
+    bl.append(Aperture('r', 'a', size, size), Use_PP())
+    bl.propagate(wf)
+    fn = str(tmp_path / 'wf.h5')
+    wf.store_hdf5(fn)
+    wf2 = wpg.Wavefront()
+    wf2.load_hdf5(fn)
+    assert np.any(np.array(wf._srwl_wf.arMomX))
+    for name in ('arMomX', 'arMomY', 'arElecPropMatr'):
+        np.testing.assert_array_equal(getattr(wf2._srwl_wf, name), getattr(wf._srwl_wf, name))
+    assert 'srw' not in wf2.custom_fields
+    for w in (wf, wf2):
+        bl = wpg.Beamline()
+        bl.append(Drift(50.), Use_PP(semi_analytical_treatment=1))
+        bl.propagate(w)
+    assert wf2.get_limits() == wf.get_limits()
+    np.testing.assert_array_equal(wf2.data.arrEhor, wf.data.arrEhor)
+
+
+def test_hdf5_without_srw_moments(tmp_path):
+    """Files written before the moments were stored are read with zero moments, also into a used wavefront."""
+    import h5py
+    import wpg
+    wf = _wf(nx=20, nz=3)
+    fn = str(tmp_path / 'wf.h5')
+    wf.store_hdf5(fn)
+    with h5py.File(fn, 'r+') as f:
+        del f['srw']
+    assert np.any(np.array(wf._srwl_wf.arElecPropMatr))
+    wf.load_hdf5(fn)
+    s = wf._srwl_wf
+    assert len(s.arMomX) == len(s.arMomY) == 11 * 3 and len(s.arElecPropMatr) == 20
+    assert not np.any(np.array(s.arMomX)) and not np.any(np.array(s.arElecPropMatr))
+    new = wpg.Wavefront()
+    new.load_hdf5(fn)
+    np.testing.assert_array_equal(new.data.arrEhor, wf.data.arrEhor)
+
+
 # ------------------------------------------------------------- 17. get_limits
 
 def test_get_limits_silent(capsys):

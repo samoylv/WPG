@@ -198,8 +198,9 @@ def test_glossary_fields_are_static():
     with pytest.raises(AttributeError):
         wf.params.Mesh.nxx = 40
     paths = [f.path for f in get_wf_fields()]
-    assert len(paths) == len(set(paths)) == 35
-    assert paths[:2] == ['params/nval', 'params/wSpace'] and paths[-2:] == ['data/arrEhor', 'data/arrEver']
+    assert len(paths) == len(set(paths)) == 38
+    assert paths[:2] == ['params/nval', 'params/wSpace'] and paths[-5:-3] == ['data/arrEhor', 'data/arrEver']
+    assert paths[-3:] == ['srw/momX', 'srw/momY', 'srw/elecPropMatrix']  # after the arrays, which reset them
 
 
 def test_field_array_sets_mesh(tmp_path):
