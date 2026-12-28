@@ -90,6 +90,7 @@ Several functions gave wrong numbers and are fixed, so results of existing scrip
 - `build/build_srw.py` failed with a short commit hash in `SRW_REF` (GitHub serves a single commit only by its full hash), now it fetches the history and resolves the hash.
 - HDF5: `store_hdf5` and `load_hdf5` lost the statistical moments of SRW (`arMomX`, `arMomY`) and the propagation matrix `arElecPropMatr`. They are now stored in the group `srw` and restored. The drift with the semi-analytical treatment takes the beam divergence from the moments and chooses the mesh by it, so a wavefront read from a file got another mesh than the same wavefront in memory (pixel different by 0.3–3.6 % in the five tutorials, the field profiles agreed within 0.6 % in four of them). Files written earlier are read as before: SRW computes the moments from the field.
 - HDF5: `load_hdf5` kept the custom fields of the previously loaded file. Attributes holding lists of strings or bytes are now written and read correctly.
+- HDF5: `store_hdf5` failed with `No conversion path for dtype <U110` for a wavefront loaded from a file with an array of strings, such as `history/parent/misc/FAST2XYDAT` of the FAST pulses. The field and the mesh were already in the file, the remaining custom fields and the attributes (units) were not.
 - `Beamline`
   - Operations by name (`index`, `edit_*`, `remove_element`, `crop_beamline`) ignored elements after `Empty`, and `edit_propagation_parameters` and `crop_beamline` failed with `AttributeError`.
   - `Empty` as the first or the only element crashed SRW.

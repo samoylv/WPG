@@ -49,6 +49,9 @@ def store_dict_hdf5(hdf5_file_name, input_dict):
                 if isinstance(value, str):
                     group[name] = value
                 elif isinstance(value, numpy.ndarray):
+                    # load_dict_slash_hdf5 decodes arrays of strings, h5py cannot store unicode arrays
+                    if value.dtype.kind == 'U':
+                        value = numpy.char.encode(value, 'utf-8')
                     group.create_dataset(name, data=value, chunks=True,
                             compression='gzip', compression_opts=1)    # compression='lzf'
                 elif isinstance(value, (list, tuple)):

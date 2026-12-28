@@ -572,3 +572,30 @@ def test_plot_slices_warns_odd_q_mesh(tmp_path):
     srwl.SetRepresElecField(wf._srwl_wf, 'a')
     with pytest.warns(UserWarning, match='issues/70'):
         plot_slices(wf, threshold=0.5, save=str(tmp_path / 'q_'))
+
+
+@pytest.mark.parametrize('stored', ['object', 'S'])
+def test_hdf5_string_array_round_trip(tmp_path, gauss3_wf, stored):
+    """An array of strings in a custom field (FAST2XYDAT of the FAST pulses) is stored again after loading:
+    store_hdf5 failed with 'No conversion path for dtype <U110' and left the file without the fields after it."""
+    from wpg import Wavefront
+    lines = ['0.0     # TB: Start time (fs)\n', '25.0    # TE: End time (fs)\n']
+    src, out = str(tmp_path / 'src.h5'), str(tmp_path / 'out.h5')
+    gauss3_wf.store_hdf5(src)
+    with h5py.File(src, 'r+') as f:
+        dtype = h5py.string_dtype() if stored == 'object' else 'S40'
+        f.create_dataset('history/parent/misc/FAST2XYDAT', data=np.array([s.encode() for s in lines], dtype=dtype))
+        f['history/parent/misc/nzc'] = 26
+
+    wf = Wavefront()
+    wf.load_hdf5(src)
+    wf.store_hdf5(out)
+
+    back = Wavefront()
+    back.load_hdf5(out)
+    misc = back.custom_fields['history']['parent']['misc']
+    assert list(misc['FAST2XYDAT']) == lines
+    assert misc['nzc'] == 26
+    np.testing.assert_array_equal(back.data.arrEhor, gauss3_wf.data.arrEhor)
+    with h5py.File(out, 'r') as f:
+        assert dict(f['data/arrEhor'].attrs)
