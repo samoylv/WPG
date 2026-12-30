@@ -8,6 +8,7 @@ This module contains  wrapper for SRWLOptC (optical container) and propagation p
 
 .. moduleauthor:: Alexey Buzmakov <buzmakov@gmail.com>
 """
+import functools
 import warnings
 
 from srwpy import srwlib
@@ -144,6 +145,11 @@ class Beamline(object):
             warnings.warn(f'Grid {mesh.nx} x {mesh.ny} has an odd number of points: an SRW drift on an odd grid '
                           'without resizing returns a wrong field, use an even number of points or resize '
                           '(range or resolution different from 1), https://github.com/ochubar/SRW/issues/70')
+        if mesh.ne > 1 and any(_is_focusing(e) for _, _, e in self._elements()) and not srw_radius_ok():
+            warnings.warn('This SRW keeps a wrong wavefront radius after a lens or a focusing mirror for '
+                          'several slices, a following drift with the semi-analytical treatment gives a wrong '
+                          'beam. Use the OpenMP build of SRW (make srw SRW_MODE=omp) or propagate the slices '
+                          'one by one, https://github.com/ochubar/SRW/issues/72')
         for propagation_option in self.propagation_options:
             if all([isinstance(o, srwlib.SRWLOpt) for o in propagation_option['optical_elements']]):
                 optical_elements = propagation_option['optical_elements']
@@ -272,6 +278,50 @@ def _with_output_axis(element, pp):
     if axis is None or len(pp) != 12:
         return pp
     return list(pp) + list(axis)
+
+
+def _is_focusing(element):
+    """True for an element that changes the wavefront radius (lens, curved mirror, transmission element with a
+    focal length), also inside nested containers."""
+    if isinstance(element, srwlib.SRWLOptC):
+        return any(_is_focusing(e) for e in element.arOpt)
+    if isinstance(element, srwlib.SRWLOptL):
+        return True
+    if isinstance(element, srwlib.SRWLOptMir) and not isinstance(element, srwlib.SRWLOptMirPl):
+        return True
+    if isinstance(element, srwlib.SRWLOptT):
+        return any(0 < abs(getattr(element, a, 1e23)) < 1e20 for a in ('Fx', 'Fy'))
+    return False
+
+
+@functools.lru_cache(maxsize=1)
+def srw_radius_ok():
+    """
+    Check once per process whether the installed SRW keeps the right wavefront radius after a thin lens for a
+    wavefront of several slices.
+
+    SRW 4.1.1 and 4.2.1 from PyPI and the source builds without OpenMP keep ((n - 1) R_before + R_after) / n
+    for n slices instead of R_after, the OpenMP build and SRW 4.1.0 are right
+    (https://github.com/ochubar/SRW/issues/72). The version number does not tell them apart, so a Gaussian
+    beam of 2 slices and 16 x 16 points with a radius of 250 m passes a lens of 30 m, a few milliseconds.
+
+    :return: True if the radius after the lens is 1 / (1/250 - 1/30) m within 1e-3
+    """
+    gb = srwlib.SRWLGsnBm()
+    gb.avgPhotEn, gb.pulseEn, gb.repRate, gb.polar = 9000., 1e-3, 1, 1
+    gb.sigX = gb.sigY = 20e-6
+    gb.sigT = 1e-15
+    w = srwlib.SRWLWfr()
+    w.allocate(2, 16, 16)
+    w.mesh.zStart = 250.
+    w.mesh.eStart, w.mesh.eFin = 8990., 9010.
+    w.mesh.xStart, w.mesh.xFin = w.mesh.yStart, w.mesh.yFin = -1.5e-3, 1.5e-3
+    w.partBeam.partStatMom1.x = w.partBeam.partStatMom1.y = 0.
+    srwl.CalcElecFieldGaussian(w, gb, [0, 0])  # 0: keep the mesh
+    r0, f = w.Rx, 30.
+    srwl.PropagElecField(w, srwlib.SRWLOptC([srwlib.SRWLOptL(f, f)], [[0, 0, 1., 0, 0, 1., 1., 1., 1., 0, 0, 0]]))
+    expected = 1. / (1. / r0 - 1. / f)
+    return abs(w.Rx - expected) <= 1e-3 * abs(expected)
 
 
 def _drift_length(element, warn=True):

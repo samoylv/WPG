@@ -540,3 +540,50 @@ def test_beamline_warns_odd_grid():
             with warnings.catch_warnings():
                 warnings.simplefilter('error', UserWarning)
                 bl.propagate(wf)
+
+
+def test_is_focusing():
+    """Elements that change the wavefront radius, also inside nested containers."""
+    from srwpy import srwlib
+    from wpg.beamline import _is_focusing
+    assert _is_focusing(srwlib.SRWLOptL(10., 10.))
+    assert _is_focusing(srwlib.SRWLOptC([srwlib.SRWLOptD(1.), srwlib.SRWLOptL(10., 1e23)], [[0] * 12] * 2))
+    assert _is_focusing(srwlib.SRWLOptT(_Fx=5., _Fy=1e23))
+    assert not _is_focusing(srwlib.SRWLOptT())
+    assert not _is_focusing(srwlib.SRWLOptD(1.))
+    assert not _is_focusing(srwlib.SRWLOptA('r', 'a', 1e-3, 1e-3))
+    assert not _is_focusing(srwlib.SRWLOptMirPl(_size_tang=0.1, _size_sag=0.01, _nvx=0, _nvy=1, _nvz=-1e-3,
+                                                _tvx=0, _tvy=1e-3))
+
+
+def test_srw_radius_check_and_warning(monkeypatch):
+    """ochubar/SRW#72: SRW 4.1.1, 4.2.1 and builds without OpenMP keep a wrong radius after a lens for several
+    slices. Beamline.propagate warns only for several slices and a focusing element, if the check fails."""
+    import wpg
+    import wpg.beamline as wb
+    from srwpy import srwlib
+    from wpg.optical_elements import Drift, Use_PP
+    assert wb.srw_radius_ok() in (True, False)  # runs on any SRW
+    lens = wpg.Beamline()
+    lens.append(srwlib.SRWLOptL(30., 30.), Use_PP())
+    drift = wpg.Beamline()
+    drift.append(Drift(1.), Use_PP())
+
+    def pulse(nz):
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')     # nz=1: monochromatic wavefront
+            wf = _wf(nx=32, nz=nz)
+            if wf.params.wDomain == 'time':
+                wf.set_electric_field_representation('f')
+        return wf
+
+    waves = [pulse(2) for _ in range(3)] + [pulse(1)]
+    monkeypatch.setattr(wb, 'srw_radius_ok', lambda: False)
+    with pytest.warns(UserWarning, match='issues/72'):
+        lens.propagate(waves[0])
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', UserWarning)
+        drift.propagate(waves[1])               # no focusing element
+        lens.propagate(waves[3])                # a single slice is not affected
+        monkeypatch.setattr(wb, 'srw_radius_ok', lambda: True)
+        lens.propagate(waves[2])
