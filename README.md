@@ -74,6 +74,11 @@ time-dependent simulations, not a single monochromatic wavefront. For a 5 m drif
 build needs make, gcc and git, the CUDA build also needs the CUDA toolkit. The OpenMP build took about
 8 minutes on a 32-core server.
 
+For a pulse of several slices that passes a lens or a focusing mirror use the OpenMP build. The wheel and
+the serial and CUDA builds keep a wrong wavefront radius after such an element, and the following drift
+with the semi-analytical treatment gives a wrong beam (https://github.com/ochubar/SRW/issues/72, see Known
+issues in [CHANGELOG.md](CHANGELOG.md)). A single slice is not affected.
+
 ```bash
 git clone https://github.com/samoylv/WPG.git
 cd WPG
