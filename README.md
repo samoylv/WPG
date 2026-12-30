@@ -21,7 +21,7 @@ a logarithmic scale normalized to the peak of the ideal focus (µm): (b) ideal m
 errors of 1.5 nm RMS on both mirrors. Each case takes 0.2 s on a laptop (Intel i7-14700HX, serial SRW),
 [script](docs/images/make_showcase_figures.py).*
 
-An overview in 10 slides: [PDF](docs/slides/WPG_2026.11.pdf), [PowerPoint](docs/slides/WPG_2026.11.pptx).
+An overview in 10 slides: [PDF](docs/slides/WPG_2027.01b1.pdf), [PowerPoint](docs/slides/WPG_2027.01b1.pptx).
 
 ## What WPG does
 
@@ -157,8 +157,8 @@ notebooks), the documentation is at [samoylv.github.io/WPG](https://samoylv.gith
 
 ## Optical elements
 
-Elements of `wpg.optical_elements` (unless another module is named). Each returns an SRW optical element,
-so any other SRW element (`srwpy.srwlib.SRWLOpt*`) can be appended to a beamline as well.
+Elements of `wpg.optical_elements` (unless another module is named). Almost every one returns an SRW
+optical element, so any other SRW element (`srwpy.srwlib.SRWLOpt*`) can be appended to a beamline as well.
 
 | Element | WPG | SRW object | Main parameters |
 |---|---|---|---|

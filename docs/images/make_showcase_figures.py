@@ -147,7 +147,7 @@ def sampling():
     xs = np.linspace(-4 * sig, 4 * sig, 400)
     ax.plot(1e6 * xs, np.exp(-xs ** 2 / (2 * sig ** 2)) / (np.sqrt(2 * np.pi) * sig) * 1e-6, 'k--',
             label=f'analytic: RMS {1e6 * sig:.1f} µm')
-    ax.set(xlabel='x, µm', ylabel='projected intensity, 1/µm',
+    ax.set(xlabel='x, µm', ylabel='projected intensity, 1/µm', ylim=(-3e-4, 8.5e-3),  # room for the legend
            title='Drift of 30 m: the window chosen by suggest_propagation_parameters')
     ax.grid(True, alpha=0.4)
     ax.legend(fontsize=10, loc='upper left')

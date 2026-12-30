@@ -1,4 +1,4 @@
-"""Build the WPG 2026.11 slide deck (16:9) for the repository front page and talks.
+"""Build the WPG 2027.01b1 slide deck (16:9) for the repository front page and talks.
 
 Run:  python docs/slides/make_slides.py
 Needs python-pptx; PyMuPDF (fitz) and LibreOffice for the PDF and the title PNG.
@@ -19,7 +19,8 @@ from pptx.util import Emu, Inches, Pt
 
 HERE = Path(__file__).resolve().parent
 IMAGES = HERE.parent / "images"
-OUT = HERE / "WPG_2026.11.pptx"
+VERSION = "2027.01b1"
+OUT = HERE / f"WPG_{VERSION}.pptx"
 SOFFICE = r"C:\Program Files\LibreOffice\program\soffice.exe"
 KEYNOTE_FIX_DIR = r"C:\Users\Alexey\home\src\ai_stuff\stuff\tools"
 
@@ -160,7 +161,7 @@ def slide_number(slide, n=None):
     _, tf = textbox(slide, SLIDE_W - MARGIN - 2.5, SLIDE_H - 0.45, 2.5, 0.3)
     par = tf.paragraphs[0]
     par.alignment = PP_ALIGN.RIGHT
-    add_runs(par, f"WPG 2026.11  |  {n}", 11, GREY)
+    add_runs(par, f"WPG {VERSION}  |  {n}", 11, GREY)
 
 
 def link(run, url):
@@ -235,7 +236,7 @@ def rounded_box(slide, left, top, width, height, fill, line=None):
 # ---------------------------------------------------------------- 1. title
 s = new_slide()
 _, tf = textbox(s, MARGIN, 0.7, SLIDE_W - 2 * MARGIN, 1.1)
-add_runs(tf.paragraphs[0], "WPG \u2014 WavePropaGator 2026.11", 48, DARK, bold=True)
+add_runs(tf.paragraphs[0], f"WPG \u2014 WavePropaGator {VERSION}", 48, DARK, bold=True)
 bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(MARGIN + 0.05), Inches(1.85), Inches(1.6), Inches(0.09))
 bar.fill.solid()
 bar.fill.fore_color.rgb = ACCENT
@@ -294,7 +295,7 @@ for i, (head, body) in enumerate(boxes):
 
 # SRW engine bar under the source, beamline and wavefront boxes
 ex, ew = x0, 3 * bw + 2 * gap
-eng = rounded_box(s, ex, top + bh + 0.3, ew, 0.75, DARK)
+eng = rounded_box(s, ex, top + bh + 0.2, ew, 0.65, DARK)
 tf = eng.text_frame
 tf.vertical_anchor = MSO_ANCHOR.MIDDLE
 p = tf.paragraphs[0]
@@ -302,6 +303,12 @@ p.alignment = PP_ALIGN.CENTER
 add_runs(p, "SRW engine (O. Chubar) propagates the field: serial, OpenMP or CUDA", 20, WHITE)
 for r in p.runs:
     r.font.color.rgb = WHITE
+kir = rounded_box(s, ex, top + bh + 0.95, ew, 0.6, LIGHT, ACCENT)
+tf = kir.text_frame
+tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+p = tf.paragraphs[0]
+p.alignment = PP_ALIGN.CENTER
+add_runs(p, "`wpg.kirchhoff`: Fresnel\u2013Kirchhoff integral, independent drift onto any output mesh", 16)
 
 _, tf = textbox(s, MARGIN, 6.35, SLIDE_W - 2 * MARGIN, 0.5)
 add_runs(tf.paragraphs[0], "Wave optics: diffraction, mirror surface errors and the finite size of optical elements "
@@ -344,6 +351,8 @@ ELEMENTS = [
     ("Plane mirror, measured", "`Mirror_plane`, `Mirror_plane_2d`", "SRWLOptT", "1D or 2D height profile from a file"),
     ("Grating", "`VLS_grating`", "SRWLOptG", "diffraction order, varied line spacing"),
     ("Phase screen", "`WF_dist`", "SRWLOptT", "map of the optical path difference"),
+    ("Transmission from arrays", "`Transmission(amplitude, opd, rx, ry)`", "SRWLOptT",
+     "amplitude and optical path difference on a mesh"),
     ("Surface height errors", "`wpg.surface.Surface_errors`", "SRWLOptT", "measured or random heights"),
     ("Resizing", "`Empty()`", "—", "window and sampling only"),
     ("Screen", "`Screen(filename)`", "—", "resizing, wavefront saved to HDF5"),
@@ -352,7 +361,7 @@ ELEMENTS = [
 
 def cell_text(cell, text, size, color=DARK, bold=False, fill=None, mono=False):
     cell.margin_left = cell.margin_right = Inches(0.08)
-    cell.margin_top = cell.margin_bottom = Inches(0.02)
+    cell.margin_top = cell.margin_bottom = Inches(0.01)
     cell.vertical_anchor = MSO_ANCHOR.MIDDLE
     cell.fill.solid()
     cell.fill.fore_color.rgb = fill or WHITE
@@ -362,9 +371,9 @@ def cell_text(cell, text, size, color=DARK, bold=False, fill=None, mono=False):
 
 s = new_slide()
 title(s, "Optical elements")
-takeaway(s, "Each element is an SRW object, so any other SRW element can be appended to a beamline as well")
-widths = [2.5, 3.8, 1.75, 4.08]
-row_h = 0.29
+takeaway(s, "Almost every element is an SRW object, so any other SRW element can be appended to a beamline as well")
+widths = [2.5, 3.95, 1.65, 4.03]
+row_h = 0.275
 tbl = s.shapes.add_table(len(ELEMENTS) + 1, 4, Inches(MARGIN), Inches(1.85), Inches(sum(widths)),
                          Inches(row_h * (len(ELEMENTS) + 1))).table
 tbl.first_row = False
@@ -411,14 +420,16 @@ caption(s, "A 9 keV beam: (a) at the mirrors, 50 m from the source, linear scale
            "log scale normalized to the ideal peak: (b) ideal mirrors, (c) 1.5 nm RMS height errors on both mirrors.",
         l, t + h + 0.02, w, 0.45, size=12)
 cols = [
-    ("`Surface_errors`", "1D profile or 2D map of heights, placed right after its mirror"),
-    ("`random_profile`", "Gaussian random surface, power-law spectrum, given RMS height"),
-    ("`fixed_axis=True`", "a pitch error deflects the beam by 2\u00b7(`theta0` \u2212 `thetaE`) off the design axis"),
+    (3.57, "`Surface_errors`", "1D profile or 2D map of heights, placed right after its mirror"),
+    (4.41, "`random_profile`, `random_surface`",
+     "1D profile or 2D surface of Gaussian random heights, power-law spectrum, given RMS height"),
+    (3.57, "`fixed_axis=True`", "a pitch error deflects the beam by 2\u00b7(`theta0` \u2212 `thetaE`) off the design axis"),
 ]
-cw, cg, ct = 3.85, 0.25, t + h + 0.52
-cx0 = (SLIDE_W - (3 * cw + 2 * cg)) / 2
-for i, (head, body) in enumerate(cols):
-    shp = rounded_box(s, cx0 + i * (cw + cg), ct, cw, SLIDE_H - ct - 0.5, LIGHT)
+cg, ct = 0.25, t + h + 0.52
+cx = (SLIDE_W - (sum(c[0] for c in cols) + 2 * cg)) / 2
+for cw, head, body in cols:
+    shp = rounded_box(s, cx, ct, cw, SLIDE_H - ct - 0.5, LIGHT)
+    cx += cw + cg
     tf = shp.text_frame
     tf.vertical_anchor = MSO_ANCHOR.TOP
     p = tf.paragraphs[0]
@@ -441,42 +452,53 @@ caption(s, "A 9 keV Gaussian beam after a 30 m drift, intensity summed over y. D
 bullets(s, [
     "`check_sampling` measures the phase step between pixels and the intensity at the window border",
     "`suggest_propagation_parameters` chooses `Use_PP` zoom and sampling by trial propagations",
-    "`set_radius_from_field` corrects the radius of curvature near the waist",
-], l + w + 0.35, 2.15, SLIDE_W - MARGIN - (l + w + 0.35), 4.6, size=20, space=14)
+    "`set_radius_from_field` is for wavefronts whose SRW radius does not describe the field, for example "
+    "a Gaussian beam built by SRW directly. WPG generators set the right radius",
+    "Warnings for odd numbers of points or slices, where SRW can give a wrong field",
+    "`wpg.kirchhoff`: independent check of a drift",
+], l + w + 0.35, 2.0, SLIDE_W - MARGIN - (l + w + 0.35), 4.95, size=18, space=9)
 slide_number(s)
 
 # ---------------------------------------------------------------- 8. speed
 s = new_slide()
 title(s, "Speed: SRW with OpenMP or CUDA")
-takeaway(s, "OpenMP on 32 cores or CUDA on an RTX 3090 run the drift about 3 times faster than the serial wheel")
+takeaway(s, "OpenMP on 32 cores runs the drift of a pulse of 128 slices about 3 times faster than the serial wheel")
 l, t, w, h = picture(s, "srw_builds.png", MARGIN, 2.0, width=6.6)
-caption(s, "A 5 m drift of a 5 keV pulse of 1024 \u00d7 1024 points and 128 slices. Grey: serial builds, "
-           "blue: OpenMP on 32 cores, green: CUDA on an RTX 3090. Linux server, median of 3 runs.",
-        l, t + h + 0.05, w, 0.6)
+caption(s, "A 5 m drift of a 5 keV pulse of 1024 \u00d7 1024 points and 128 slices without the semi-analytical "
+           "treatment. Grey: serial builds, blue: OpenMP on 32 cores, green: CUDA on an RTX 3090. Linux server, "
+           "median of 3 runs. The CUDA time is only an estimate: in this mode SRW on GPU ignores the drift length "
+           "for several slices.",
+        l, t + h + 0.05, w, 1.1)
 rx = l + w + 0.35
 rw = SLIDE_W - MARGIN - rx
-_, tf = textbox(s, rx, 2.1, rw, 0.5)
+_, tf = textbox(s, rx, 1.95, rw, 0.45)
 add_runs(tf.paragraphs[0], "Build from the latest SRW sources, Linux:", 20, DARK, bold=True)
-code_block(s, ["make install SRW_MODE=omp", "make install SRW_MODE=cuda"], rx, 2.7, rw, 0.95, size=18)
+code_block(s, ["make install SRW_MODE=omp", "make install SRW_MODE=cuda"], rx, 2.42, rw, 0.75, size=16)
 bullets(s, [
-    "Any SRW branch, tag or commit: `SRW_REF=...`",
-    "GPU on request with `gpu=1`, experimental",
+    "Faster for pulses of many slices, not for a single monochromatic wavefront",
+    "Several slices through a lens or a focusing mirror: use OpenMP. The wheel, `cpu` and `cuda` builds keep "
+    "a wrong radius, `Beamline.propagate` warns (ochubar/SRW#72)",
+    "GPU with `gpu=1`, experimental. Several slices need `semi_analytical_treatment=1`",
+    "SRW branch, tag or commit: `SRW_REF=...`",
     "Windows uses the PyPI wheel",
-], rx, 3.95, rw, 2.8, size=20, space=12)
+], rx, 3.3, rw, 3.7, size=18, space=6)
 slide_number(s)
 
-# ---------------------------------------------------------------- 9. new in 2026.11
+# ---------------------------------------------------------------- 9. new in this version
 s = new_slide()
-title(s, "New in 2026.11")
-takeaway(s, "A modernized WPG with new mirror physics and tools that check the numerics")
+title(s, f"New in {VERSION}")
+takeaway(s, "Beta: crystals are planned for 2027.01. New mirror physics and tools that check the numerics")
 bullets(s, [
-    "SRW from the official `srwpy` package instead of the copy of 2019 bundled with WPG",
-    "Current Python 3.10+, NumPy 2, h5py 3 and Matplotlib 3, installed from `pyproject.toml`",
+    "SRW from the official `srwpy` package or built with OpenMP or CUDA, Python 3.10+, NumPy 2",
     "Mirror reflectivity, new mirror shapes, surface height errors, pitch errors that deflect the beam",
-    "Sampling reports, automatic choice of the mesh, SRW builds with OpenMP or CUDA",
-    "About 150 unit tests and 7 sample notebooks run by GitHub Actions on Linux and Windows",
-], MARGIN, 2.1, SLIDE_W - 2 * MARGIN, 3.6, size=22, space=20)
-note = rounded_box(s, MARGIN, 5.75, SLIDE_W - 2 * MARGIN, 0.95, LIGHT, ACCENT)
+    "`wpg.kirchhoff`: drift by direct Fresnel\u2013Kirchhoff summation onto any output mesh",
+    "Sampling reports, automatic choice of the mesh, warnings for the wrong SRW radius after a lens "
+    "(ochubar/SRW#72) and for odd numbers of points or slices",
+    "Exact radius of curvature of Gaussian beams from the generators, which can change the results of old "
+    "scripts. SRW moments are kept in HDF5",
+    "About 210 tests in GitHub Actions on Linux and Windows, 7 notebooks run by hand",
+], MARGIN, 1.95, SLIDE_W - 2 * MARGIN, 3.95, size=22, space=11)
+note = rounded_box(s, MARGIN, 5.98, SLIDE_W - 2 * MARGIN, 0.9, LIGHT, ACCENT)
 tf = note.text_frame
 tf.vertical_anchor = MSO_ANCHOR.MIDDLE
 p = tf.paragraphs[0]
@@ -487,17 +509,27 @@ slide_number(s)
 # ---------------------------------------------------------------- 10. get started + cite
 s = new_slide()
 title(s, "Get started and cite")
-_, tf = textbox(s, MARGIN, 1.45, 6, 0.5)
+_, tf = textbox(s, MARGIN, 1.33, 6, 0.45)
 add_runs(tf.paragraphs[0], "Install (Python 3.10 or newer)", 22, ACCENT, bold=True)
-code_block(s, [
-    "git clone https://github.com/samoylv/WPG.git",
-    "cd WPG",
-    'python -m pip install -e ".[test,materials]" --config-settings editable_mode=compat',
-    "make install SRW_MODE=omp     # instead of pip: Linux, SRW with OpenMP (or cuda)",
-    "python -m pytest",
-], MARGIN, 2.0, SLIDE_W - 2 * MARGIN, 1.7, size=16)
+STEPS = [
+    ("Code and environment", 0.85, [
+        "git clone https://github.com/samoylv/WPG.git",
+        "cd WPG",
+        "source <venv>/bin/activate    # or conda activate <env>",
+    ]),
+    ("Either the SRW wheel, Linux, macOS, Windows", 0.52, [
+        'python -m pip install -e ".[test,materials]" --config-settings editable_mode=compat']),
+    ("or SRW with OpenMP or CUDA, Linux", 0.52, ["make install SRW_MODE=omp     # or SRW_MODE=cuda"]),
+    ("Test", 0.4, ["python -m pytest"]),
+]
+label_w, y = 2.45, 1.8
+for label, step_h, lines in STEPS:
+    _, tf = textbox(s, MARGIN, y, label_w, step_h, MSO_ANCHOR.MIDDLE)
+    add_runs(tf.paragraphs[0], label, 14, DARK, bold=True)
+    code_block(s, lines, MARGIN + label_w, y, SLIDE_W - 2 * MARGIN - label_w, step_h, size=14)
+    y += step_h + 0.08
 
-_, tf = textbox(s, MARGIN, 3.8, SLIDE_W - 2 * MARGIN, 1.0)
+_, tf = textbox(s, MARGIN, 4.4, SLIDE_W - 2 * MARGIN, 0.9)
 p = tf.paragraphs[0]
 add_runs(p, "Documentation:  ", 22, ACCENT, bold=True)
 add_runs(p, DOCS_URL, 22, DARK)
@@ -507,7 +539,7 @@ add_runs(p, "Code and tutorials:  ", 22, ACCENT, bold=True)
 add_runs(p, REPO_URL, 22, DARK)
 link(p.runs[-1], REPO_URL)
 
-cite = rounded_box(s, MARGIN, 4.85, SLIDE_W - 2 * MARGIN, 1.85, LIGHT)
+cite = rounded_box(s, MARGIN, 5.35, SLIDE_W - 2 * MARGIN, 1.55, LIGHT)
 tf = cite.text_frame
 tf.vertical_anchor = MSO_ANCHOR.MIDDLE
 for side in ("left", "right"):
@@ -546,5 +578,6 @@ if "--no-pdf" not in sys.argv:
     for page in doc:
         r = page.rect
         print(f"page {page.number + 1}: {r.width:.0f} x {r.height:.0f} pt, ratio {r.width / r.height:.4f}")
-    doc[0].get_pixmap(dpi=150).save(HERE / "WPG_2026.11_title.png")
-    print("saved", pdf, "and", HERE / "WPG_2026.11_title.png")
+    title_png = HERE / f"{OUT.stem}_title.png"
+    doc[0].get_pixmap(dpi=150).save(title_png)
+    print("saved", pdf, "and", title_png)
