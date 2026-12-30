@@ -2,9 +2,9 @@
 
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versions are named by year and month.
 
-## [Unreleased] - planned as 2026.11
+## [2027.01b1] - 2026-12-30
 
-Changes from the `develop` branch (commit 70baa30) to the `feature/wpg_update` branch.
+Changes since the tag `25.08` (the `develop` branch at commit 70baa30). This is a beta: crystals and their examples are planned for 2027.01.
 SRW is no longer bundled with WPG: it comes from the `srwpy` package.
 WPG now runs on current Python, NumPy, h5py and Matplotlib.
 
@@ -130,4 +130,4 @@ Several functions gave wrong numbers and are fixed, so results of existing scrip
 - `source.sase_pulse`: the field normalization does not match its √(W/mm²) label, and the spectral grid is not conjugate to the time grid.
 - The absolute normalization of `converters/genesis.py` and `genesis_v3.py` is not checked against a GENESIS file of known power.
 
-[Unreleased]: https://github.com/samoylv/WPG/compare/develop...feature/wpg_update
+[2027.01b1]: https://github.com/samoylv/WPG/compare/25.08...develop

@@ -181,7 +181,7 @@ All curved mirrors take `reflectivity=` (a number or `wpg.materials.Reflectivity
 elliptical, hyperbolic and parabolic mirrors also take `fixed_axis`: with it (the default) a pitch error
 `theta0 != thetaE` deflects the beam. `orient` is `'x'` or `'y'`, the plane of deflection.
 
-## New in 2026.11
+## New in 2027.01
 
 SRW comes from the official `srwpy` package instead of the copy of 2019 bundled with WPG, and WPG runs on
 current Python, NumPy, h5py and Matplotlib. The release adds mirror reflectivity, new mirror shapes,
