@@ -22,7 +22,7 @@ Several functions gave wrong numbers and are fixed, so results of existing scrip
 ### Added
 
 - Builds of SRW with OpenMP or CUDA on Linux: `make install SRW_MODE=omp|cuda` (SRW and WPG), `make srw SRW_MODE=cpu|omp|cuda|wheel [SRW_REF=...]` (only SRW, `wheel` returns the official wheel) or `build/build_srw.py`. `make install` without `SRW_MODE` keeps the installed SRW and installs the wheel only if `srwpy` is missing. The script clones `ochubar/SRW` (any branch, tag or fork) or uses a local checkout. It installs `srwpy` into the active environment and checks that the library is linked with OpenMP or cuFFT as requested.
-  - A 5 m drift of a 5 keV pulse of 1024 × 1024 points and 128 slices (without the semi-analytical treatment, including the conversion to the frequency domain and back) on a Linux server with 32 cores and an RTX 3090, median of 3 runs: PyPI wheel 27 s, local serial build 33 s, OpenMP on 32 cores 9.6 s, CUDA on the GPU 8.9 s.
+  - A 5 m drift of a 5 keV pulse of 1024 × 1024 points and 128 slices (without the semi-analytical treatment, including the conversion to the frequency domain and back) on a Linux server with 32 cores and an RTX 3090, median of 3 runs: PyPI wheel 27 s, local serial build 33 s, OpenMP on 32 cores 9.6 s, CUDA on the GPU 8.9 s. The CUDA time is only an estimate: without the semi-analytical treatment SRW on GPU ignores the drift length for several slices (see Known issues), so its result in this test is wrong.
   - OpenMP and CUDA cannot be combined, because SRW uses FFTW2 for OpenMP and FFTW3 with cuFFT for CUDA.
   - Windows uses the PyPI wheel.
 - Propagation on GPU with a CUDA build: `Beamline.propagate(wf, gpu=1)` and `propagate_wavefront(..., gpu=1)`, where `gpu` is the device number. See Known issues.
@@ -49,7 +49,7 @@ Several functions gave wrong numbers and are fixed, so results of existing scrip
 - Diagnostics for bug reports: `python -m wpg_diagnose` (or the `wpg-diagnose` command) prints the Python environment, the version and location of WPG, the origin of SRW with the command that repeats its build, OpenMP and CUDA in SRW, the GPU and the versions of the dependencies, as Markdown to paste into an issue (`--json` for JSON). Among the problems it lists an activated environment that is not the running Python, WPG or SRW installed in the user site-packages (`~/.local`) and an OpenMP runtime loaded from another installation. It runs also when `import wpg` fails. `--test` adds a self-test of about 10 s: a drift of a Gaussian beam against the analytic size, OpenMP with one thread against all threads, GPU against CPU.
   - `build/build_srw.py` saves the build description with the SHA-256 checksum of `srwlpy` next to the library, so the diagnostics recognize a description left from another build.
   - `import wpg` without SRW says how to install `srwpy` and how to report the problem.
-- About 160 unit tests (`pytest`), run by GitHub Actions on Linux and Windows, and the execution of 7 sample notebooks (`pytest -m notebooks`, run by hand: the notebooks take several minutes and are not run by GitHub Actions).
+- About 210 unit tests (`pytest`), run by GitHub Actions on Linux and Windows, and the execution of 7 sample notebooks (`pytest -m notebooks`, run by hand: the notebooks take several minutes and are not run by GitHub Actions).
 
 ### Changed
 

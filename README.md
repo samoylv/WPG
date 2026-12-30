@@ -66,12 +66,13 @@ depends on it:
 |---|---|---|
 | Official wheel (ready binary package) from PyPI, one CPU core. Linux, macOS, Windows | the default: single wavefronts, any system | `python -m pip install -e ".[test,materials]" --config-settings editable_mode=compat` |
 | Built from the sources with OpenMP. Linux | pulses of many slices on a multi-core machine | `make install SRW_MODE=omp` |
-| Built from the sources with CUDA. Linux | the same on an NVIDIA GPU | `make install SRW_MODE=cuda` |
+| Built from the sources with CUDA. Linux | the same on an NVIDIA GPU, experimental (see the known issues in [CHANGELOG.md](CHANGELOG.md#known-issues)) | `make install SRW_MODE=cuda` |
 
 The OpenMP build propagates the slices of a pulse (its photon energies or times) in parallel, so it speeds up
 time-dependent simulations, not a single monochromatic wavefront. For a 5 m drift of a 5 keV pulse of
 1024 × 1024 points and 128 slices, the OpenMP build on 32 cores and the CUDA build on an RTX 3090 were about
-3 times faster than the wheel (figure in [SRW with OpenMP or CUDA](#srw-with-openmp-or-cuda-linux)). A source
+3 times faster than the wheel (figure in [SRW with OpenMP or CUDA](#srw-with-openmp-or-cuda-linux), the CUDA
+time is only an estimate). A source
 build needs make, gcc and git, the CUDA build also needs the CUDA toolkit. The OpenMP build took about
 8 minutes on a 32-core server.
 
@@ -128,8 +129,8 @@ from wpg.materials import Reflectivity
 from wpg.optical_elements import Drift, Mirror_elliptical, Use_PP
 from wpg.wpg_uti_wf import calculate_fwhm
 
-# 9 keV Gaussian beam, 5 µm RMS waist 50 m upstream of the mirrors. The window of 14 mm is about 6 RMS beam
-# sizes at the mirrors, wide enough to resolve the focus
+# 9 keV Gaussian beam, 5 µm RMS waist 50 m upstream of the mirrors (110 µm RMS there). The window of 14 mm
+# sets the pixel at the focus, wavelength x distance / window = 49 nm in x and 43 nm in y: 24 pixels per FWHM
 wf = Wavefront(build_gauss_wavefront_xy(nx=512, ny=512, ekev=9., xMin=-7e-3, xMax=7e-3, yMin=-7e-3, yMax=7e-3,
                                         sigX=5e-6, sigY=5e-6, d2waist=50.))
 
@@ -248,7 +249,8 @@ because the OpenMP runtime of gcc (libgomp) does not survive fork. Start such po
 *Time of the same propagation with four builds of SRW: a 5 m drift of a 5 keV pulse of 1024 × 1024 points
 and 128 slices without the semi-analytical treatment, including the conversion to the frequency domain and
 back. Grey: serial builds, blue: OpenMP on 32 cores, green: CUDA on an RTX 3090. Linux server, median of
-3 runs.*
+3 runs. The CUDA time is only an estimate: without the semi-analytical treatment SRW on GPU ignores the drift
+length for several slices, so the CUDA result of this test is wrong.*
 
 With the CUDA build, propagation runs on GPU only when requested: `Beamline.propagate(wfr, gpu=1)`, where
 `gpu` is the number of the GPU device. GPU propagation is experimental: use it with
