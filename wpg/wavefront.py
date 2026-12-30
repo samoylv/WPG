@@ -2,8 +2,6 @@
 """
 This module contains base wrapper for SRWLWfr (Wavefront). It's implement numpy inter operations to SRWLWfr structure, serialization to HDF5, visualization tools, etc.
 
-.. module:: wpg.wavefront
-   :platform: Linux, Mac OSX, Windows
 
 .. moduleauthor:: Alexey Buzmakov <buzmakov@gmail.com>
 """

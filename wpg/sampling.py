@@ -12,8 +12,6 @@ drift) by trial propagations of one slice: a candidate is accepted when the resu
 on a finer and larger mesh. Sampling criteria of chirped fields in Fresnel propagation are discussed by
 D. G. Voelz, M. C. Roggemann, Appl. Opt. 48, 6132 (2009), https://doi.org/10.1364/AO.48.006132.
 
-.. module:: wpg.sampling
-   :platform: Linux, Mac OSX, Windows
 """
 import copy
 import warnings

@@ -3,8 +3,6 @@ This module contains definitions of custom optical elements.
 
 Described mapping (or aliases) of some of SRW optical elements (SRWLOpt* <-> wpg)
 
-.. module:: wpg.optical_elements
-   :platform: Linux, Mac OSX, Windows
 
 .. moduleauthor:: Alexey Buzmakov <buzmakov@gmail.com>
 """

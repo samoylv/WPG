@@ -14,8 +14,6 @@ SRW multiplies the sigma (perpendicular to the plane of incidence) and pi compon
 by the complex amplitude reflectivity at the local grazing angle and photon energy, taking the
 nearest node of a uniform table (no interpolation).
 
-.. module:: wpg.materials
-   :platform: Linux, Mac OSX, Windows
 """
 from array import array
 

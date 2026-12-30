@@ -3,18 +3,16 @@ About wpg
 
 The simulations based on wave optics have become indispensable for beamline design for highly coherent novel X-ray sources such as X-ray Free Electron Lasers (XFEL). 
 
-We present a new interactive framework package for coherent and partially coherent X-ray wavefront propagation simulations – “WaveProperGator” (WPG). 
+We present a new interactive framework package for coherent and partially coherent X-ray wavefront propagation simulations – “WavePropaGator” (WPG). 
 
 The package has been developed at European XFEL to facilitate for the end users (beamline scientists and XFEL users) the design, 
 and optimization of X-ray optics to meet their experimental requirements. Our package uses the SRW C/C++ library and its Python binding for wavefront propagation simulations. The tool allows for changing source and optics parameters and visualizing the results interactively. 
 
-The framework is cross-platform: it runs reliably on Linux, MS Windows 7, and Mac OS X. Using IPython as a web-frontend enables users to run the code on a remote server as well as on their local personal computer. One can use popular Python libraries (such as scipy, numpy, matplotlib) for pre- and post-processing as well as for visualization of the simulation results. 
+The framework is cross-platform: it runs on Linux, Windows and macOS. Using IPython as a web-frontend enables users to run the code on a remote server as well as on their local personal computer. One can use popular Python libraries (such as scipy, numpy, matplotlib) for pre- and post-processing as well as for visualization of the simulation results. 
 
 The wavefronts are saved in hdf5 format for the eventual further processing and start-to-end simulations of experiments. The HDF5 format allows for keeping the calculation history within a single file, thus facilitating communication between various scientific groups, as well as cross-checking with other simulation results. The WPG source code together with guidelines for installation and application examples are available on the web. 
 
-Several application examples, specific for XFEL, will be presented.
-
-Source code aviable at GitHub https://github.com/samoylv/WPG
+Source code is available on GitHub https://github.com/samoylv/WPG
 
 References
 ==========
@@ -45,7 +43,7 @@ WPG is a pure Python package. The SRW library is not bundled any more,
 it is installed as the ``srwpy`` package (official SRW builds from PyPI).
 Python 3.10 or newer is required.
 
-Standard installation (Linux, Mac OS X, MS Windows)
+Standard installation (Linux, macOS, Windows)
 +++++++++++++++++++++++++++++++++++++++++++++++++++
 
 Get the sources and install WPG together with its dependencies (``srwpy``, numpy, scipy, h5py, matplotlib):
@@ -75,6 +73,11 @@ The OpenMP build of SRW propagates the slices of a pulse (its photon energies or
 so it speeds up time-dependent simulations, not a single monochromatic wavefront.
 The CUDA build propagates on an NVIDIA GPU.
 For a pulse of 128 slices both were about 3 times faster than the wheel (32 cores, RTX 3090).
+For a pulse of several slices that passes a lens or a focusing mirror use the OpenMP build: the wheel and
+the serial and CUDA builds keep a wrong wavefront radius after such an element, and the following drift
+with the semi-analytical treatment gives a wrong beam (`SRW issue 72 <https://github.com/ochubar/SRW/issues/72>`_).
+``Beamline.propagate`` warns in this case. A single slice is not affected.
+
 To use the OpenMP or the CUDA build, install WPG with SRW built from the
 `SRW sources <https://github.com/ochubar/SRW>`_ instead of the pip command above:
 
@@ -167,8 +170,7 @@ Useful links
 
 For visualization and browsing HDF5 files.
 
-Please download HDFView tool from
-[[http://www.hdfgroup.org/hdf-java-html/hdfview/]]
+Please download the `HDFView <https://www.hdfgroup.org/download-hdfview/>`_ tool.
 
 :mod:`wpg` module
 =================

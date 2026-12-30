@@ -11,8 +11,6 @@ directly, so the fields are a live view of the SRW wavefront, visible to IDEs an
 The glossary path of the field (e.g. ``params/Mesh/nx``) is the dataset name in the HDF5 file,
 the field metadata (description, units, limits, alias) are stored as the dataset attributes.
 
-.. module:: wpg.glossary
-   :platform: Linux, Mac OSX, Windows
 
 .. moduleauthor:: Alexey Buzmakov <buzmakov@gmail.com>
 """

@@ -3,8 +3,6 @@
 """
 This module contains  wrapper for SRWLOptC (optical container) and propagation parameters.
 
-.. module:: wpg.beamline
-   :platform: Linux, Mac OSX, Windows
 
 .. moduleauthor:: Alexey Buzmakov <buzmakov@gmail.com>
 """

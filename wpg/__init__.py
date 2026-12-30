@@ -4,8 +4,6 @@ This module contains utils and classes for X-ray wavefront propagation.
 
 The most propagation methods based on SRW library.
 
-.. module:: wpg
-   :platform: Linux, Mac OSX, Windows
 
 .. moduleauthor:: Alexey Buzmakov <buzmakov@gmail.com>
 """

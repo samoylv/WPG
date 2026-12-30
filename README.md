@@ -33,7 +33,8 @@ An overview in 10 slides: [PDF](docs/slides/WPG_2026.11.pdf), [PowerPoint](docs/
 - Models real mirrors: reflectivity of the coating from optical constants (xraylib), measured height
   profiles, random surfaces with a given roughness spectrum, and pitch misalignment that deflects the beam.
 - Checks the numerics: the phase step between neighbouring pixels and the intensity at the window border
-  of a wavefront, and the automatic choice of the propagation window (zoom) and sampling for an element.
+  of a wavefront, the automatic choice of the propagation window (zoom) and sampling for an element, and
+  an independent drift by direct summation of the Fresnel-Kirchhoff integral onto any output mesh.
 - Runs SRW built with OpenMP or CUDA from the latest sources (see [Installation](#installation)).
 - Keeps wavefronts with their history in HDF5 for start-to-end simulations, e.g. in the SIMEX platform for
   simulations of experiments at the European XFEL ([Fortmann-Grote et al. 2017](https://doi.org/10.1107/S2052252517009496)).
@@ -185,7 +186,7 @@ elliptical, hyperbolic and parabolic mirrors also take `fixed_axis`: with it (th
 
 SRW comes from the official `srwpy` package instead of the copy of 2019 bundled with WPG, and WPG runs on
 current Python, NumPy, h5py and Matplotlib. The release adds mirror reflectivity, new mirror shapes,
-surface height errors and sampling tools, and fixes functions of beam parameters, converters and optics
+surface height errors, sampling tools and a drift by direct Fresnel-Kirchhoff summation, and fixes functions of beam parameters, converters and optics
 that gave wrong results. Results of old scripts can change: see the
 [upgrade notes](CHANGELOG.md#upgrade-notes) and the [changelog](CHANGELOG.md).
 
