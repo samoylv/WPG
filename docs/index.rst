@@ -18,6 +18,7 @@ Contents:
    optical_elements
    materials
    surface
+   kirchhoff
    sampling
    generators
    wpg_uti_wf

@@ -34,6 +34,11 @@ Several functions gave wrong numbers and are fixed, so results of existing scrip
 - Surface height errors (`wpg.surface`).
   - `Surface_errors(orient, theta, profile, width)` builds a transmission element from a 1D profile or a 2D map of heights, in the model of SRW (`srwl_opt_setup_surf_height_1d/2d`). It changes only the phase, so it is placed right after the mirror whose surface it describes.
   - `random_profile` and `random_surface` generate Gaussian random surfaces with a power-law spectrum and a given RMS height.
+- Direct Fresnel-Kirchhoff propagation (`wpg.kirchhoff`).
+  - `propagate_wavefront(wfr, z, x_out, y_out)` propagates every slice by direct summation of the paraxial Fresnel-Kirchhoff integral onto an arbitrary output mesh and returns a new `Wavefront`. The separable kernel makes one slice two matrix products. The kernel is integrated analytically (Fresnel integrals) with the field continued between the points as a band-limited function (default), linearly or as constant pixels. The wavefront curvature kept by SRW is integrated together with the kernel if it makes the field smoother. No FFT, so no padding and no wrap-around.
+  - In the time domain all slices use the average photon energy. In the frequency domain each slice uses its own.
+  - A warning is given when the field changes its phase by more than 0.5 rad between neighbouring points: the result then depends on the continuation of the field by a percent or more.
+  - Gaussian beam at 9 keV, 20 µm RMS waist: the intensity is within 10⁻⁶ of the maximum of the analytic beam at 5 cm and 1 m and within 5·10⁻⁵ at 10 Rayleigh lengths (365 m). A plain sum over the points of the same mesh is wrong by 100–1000 % below 1 m. On a SACLA pulse the intensity agrees with the SRW drift without resampling within 3·10⁻⁵ of the maximum.
 - Sampling tools (`wpg.sampling`).
   - `sampling_report` and `check_sampling` measure the phase step between neighbouring pixels (with and without the quadratic phase that the semi-analytical treatment removes) and the intensity at the window border.
   - `set_radius_from_field` sets the radius of curvature that SRW keeps from the phase of the field, for wavefronts whose radius does not describe the field (for example a Gaussian beam built by SRW directly, see Fixed).
