@@ -486,3 +486,57 @@ def test_beamline_warns_time_domain():
     with warnings.catch_warnings():
         warnings.simplefilter('error', UserWarning)
         bl.propagate(wf)
+
+
+def test_odd_slices_warn_and_srw_spectrum_wrong():
+    """SRW converts time <-> frequency wrongly for an odd number of slices: 1 fs Gaussian pulse,
+    spectrum FWHM 4.06 eV instead of 1.57 eV at 31 slices; set_electric_field_representation warns."""
+    import wpg
+    from wpg.generators import build_gauss_wavefront
+    hbar = 0.6582119569  # eV fs
+
+    def fwhm(ns):
+        w = wpg.Wavefront(build_gauss_wavefront(11, 11, ns, 9.0, -1e-4, 1e-4, -1e-4, 1e-4, 1e-15 / 2.3548,
+                                                20e-6, 20e-6, 0.0, pulseRange=12))
+        m = w.params.Mesh
+        t = np.linspace(m.sliceMin, m.sliceMax, m.nSlices) * 1e15
+        a = w.data.arrEhor[5, 5]
+        s_np = np.abs(np.fft.fft(a[:, 0] + 1j * a[:, 1])) ** 2
+        om = np.fft.fftfreq(ns, t[1] - t[0]) * 2 * np.pi * hbar
+        w.set_electric_field_representation('f')
+        a = w.data.arrEhor[5, 5]
+        m = w.params.Mesh
+        en = np.linspace(m.sliceMin, m.sliceMax, m.nSlices)
+        res = []
+        for x, s in ((om, s_np), (en, a[:, 0] ** 2 + a[:, 1] ** 2)):
+            o = np.argsort(x)
+            sel = np.nonzero(s[o] > 0.5 * s.max())[0]
+            res.append(x[o][sel[-1]] - x[o][sel[0]])
+        return res
+
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', UserWarning)
+        f_np, f_srw = fwhm(32)
+    assert abs(f_srw - f_np) < 1e-6
+    with pytest.warns(UserWarning, match='odd'):
+        f_np, f_srw = fwhm(31)
+    assert f_srw > 2 * f_np  # documents the SRW behaviour the warning is about
+
+
+def test_beamline_warns_odd_grid():
+    """SRW drift without resizing on an odd grid returns a wrong field: Beamline.propagate warns."""
+    import wpg
+    from srwpy.srwlib import srwl
+    from wpg.optical_elements import Drift, Use_PP
+    bl = wpg.Beamline()
+    bl.append(Drift(5.), Use_PP())
+    for nx, odd in ((33, True), (32, False)):
+        wf = _wf(nx=nx, nz=2)
+        srwl.SetRepresElecField(wf._srwl_wf, 'f')
+        if odd:
+            with pytest.warns(UserWarning, match='odd number of points'):
+                bl.propagate(wf)
+        else:
+            with warnings.catch_warnings():
+                warnings.simplefilter('error', UserWarning)
+                bl.propagate(wf)

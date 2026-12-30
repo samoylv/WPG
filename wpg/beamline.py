@@ -137,6 +137,13 @@ class Beamline(object):
             # (5 keV gaussian, 20 slices, drift 5 m: RMS size 875 um instead of 452 um)
             warnings.warn('Wavefront is in the time domain: SRW propagates only in the frequency '
                           "domain, call srwl.SetRepresElecField(wfr._srwl_wf, 'f') before propagation")
+        mesh = wfr._srwl_wf.mesh
+        if mesh.nx % 2 or mesh.ny % 2:
+            # SRW 4.2.1, drift 0.28 m without resizing, 14 keV Gaussian: field error 1e20-1e30 at
+            # 151, 201 and 2001 points, 2e-7 at 150 and 2000 points
+            warnings.warn(f'Grid {mesh.nx} x {mesh.ny} has an odd number of points: an SRW drift on an odd grid '
+                          'without resizing returns a wrong field, use an even number of points or resize '
+                          '(range or resolution different from 1), https://github.com/ochubar/SRW/issues/70')
         for propagation_option in self.propagation_options:
             if all([isinstance(o, srwlib.SRWLOpt) for o in propagation_option['optical_elements']]):
                 optical_elements = propagation_option['optical_elements']

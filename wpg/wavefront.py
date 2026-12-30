@@ -389,6 +389,14 @@ class Wavefront(object):
         
         :param domain: choice ofangular - 'a' <-> real-space 'c', frequency 'f' <--> time 't' [str]
         """
+        n = self._srwl_wf.mesh.ne
+        if domain in ('f', 't') and n > 1 and n % 2:
+            # SRW 4.2.1 with an odd number of slices: a 1 fs Gaussian pulse gets a spectrum 4.06 eV wide
+            # instead of 1.57 eV (31, 101 and 961 slices); the round trip is exact, so it goes unnoticed
+            warnings.warn(f'{n} slices: SRW converts between time and frequency domains wrongly for an odd '
+                          'number of slices (the round trip is exact, the spectrum is not), use an even number '
+                          '(https://github.com/ochubar/SRW/issues/70)',
+                          UserWarning)
         srwlpy.SetRepresElecField(self._srwl_wf, domain)
         
         

@@ -215,10 +215,9 @@ def set_radius_from_field(wf):
 
 def _single_slice(wf, k=None):
     """Copy of the wavefront with one slice in the frequency domain (the one with the most power)."""
-    from srwpy.srwlib import srwl
     w = copy.deepcopy(wf)
     if w.params.wDomain == 'time':
-        srwl.SetRepresElecField(w._srwl_wf, 'f')
+        w.set_electric_field_representation('f')  # warns about an odd number of slices
     s = w._srwl_wf
     m = s.mesh
     if m.ne > 1:
